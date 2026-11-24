@@ -1,0 +1,48 @@
+# ops-runbook · checks/targets.yaml
+# 解析约束：脚本只用 awk 按行取值，禁止嵌套 map、锚点 &/*、多行字符串 | 和 >。
+# 本文件即判据来源；改 thresholds 等于改判据，验收必须保持 warn 85 / crit 95。
+# 所有 IP 已脱敏为 10.0.0.x，真实主机名、内网地址、密钥一律不入库。
+
+# host：巡检对象标识，只用于输出抬头，脚本不对它发起任何网络请求
+host: 10.0.0.11
+
+# thresholds：磁盘容量与 inode 使用率阈值，单位百分比（正整数）
+# warn：达到即 WARN，默认 85
+warn: 85
+# crit：达到即 FAIL，默认 95
+crit: 95
+
+# services：service-check 的服务清单，type 决定走哪条分支
+#   name    输出表格第一列，给人看的名字
+#   type    systemd | docker | proc，决定用哪种方式取状态
+#   target  systemd=单元名；docker=容器名；proc=进程名
+#   pidfile 可选，仅 proc：给了就核对 /proc/<pid>，同名僵死进程也能识别
+#   counter 可选，仅 proc：单行整数的重启计数文件，缺失按"计数不可用"降级
+services:
+  # 系统服务：Ubuntu 上 OpenSSH 的单元名是 ssh.service
+  - name: ssh
+    type: systemd
+    target: ssh
+  # 容器靶机：crash-loop 立即退出，预期 FAIL 且重启次数 ≥3
+  - name: crash-loop
+    type: docker
+    target: ops-runbook-crash-loop
+  # 现场无 systemd 时的兜底写法，counter 由外部监控或启动脚本维护
+  - name: cron
+    type: proc
+    target: cron
+    counter: /var/lib/ops-runbook/cron.restarts
+
+# ports：port-check 的端口清单
+#   port    端口号
+#   want    listen=期望监听；free=期望空闲
+#   service 仅用于输出，说明这个端口归谁使用
+ports:
+  # 期望监听：SSH 掉线等于失去远程维护通道
+  - port: 22
+    want: listen
+    service: ssh
+  # 期望空闲：靶机 port-conflict 会占住 8081，被占即 WARN
+  - port: 8081
+    want: free
+    service: port-conflict
