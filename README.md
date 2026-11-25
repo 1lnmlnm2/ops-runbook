@@ -16,7 +16,7 @@
 | [scripts/service-check.sh](scripts/service-check.sh) | 三后端服务状态（systemd / docker / proc） |
 | [scripts/inspect.sh](scripts/inspect.sh) | 巡检入口，汇总 OK/WARN/FAIL 与退出码 |
 | [windows/inspect.ps1](windows/inspect.ps1) | Windows 侧同类巡检（六项） |
-| [docker-compose.yml](docker-compose.yml) | 三故障靶机（磁盘满 / 端口冲突 / crash-loop） |
+| [docker-compose.yml](docker-compose.yml) | 正常 web-ok（8080）+ 端口冲突 / crash-loop 靶机 |
 | [docs/01-quickstart.md](docs/01-quickstart.md) | 六步交付清单与整体回滚 |
 | [docs/02-inspection.md](docs/02-inspection.md) | 日检 6 / 周检 3 / 月检 2 |
 | [docs/03-troubleshooting.md](docs/03-troubleshooting.md) | 六类故障六段式处置 |
@@ -42,15 +42,15 @@ bash scripts/inspect.sh
 
 ## 5. 故障演练
 
-`docker compose up -d` 会同时拉起三个靶机，故障态本身就是演练环境：
+`docker compose up -d` 拉起 1 个正常服务 + 2 个故障靶机，故障态即演练环境：
 
 | 靶机 | 制造的问题 | 期望巡检结果 |
 | --- | --- | --- |
-| `disk-full` | 往 64M tmpfs 写满后挂起 | `disk-check` 对该挂载点报 FAIL |
+| `web-ok` | nginx 正常监听宿主 8080 | `port-check` 对 8080 报 OK |
 | `port-conflict` | nginx 占用宿主 8081 | `port-check` 对 8081 报 WARN |
 | `crash-loop` | 启动即退出、`restart: always` | `service-check` 报 FAIL，重启次数 ≥3 |
 
-磁盘项也可用宿主 `/dev/shm` 复现：按总量的 96% 填 `dd if=/dev/zero of=/dev/shm/fill bs=1M count=N`，
+磁盘项用宿主 `/dev/shm` 复现：按总量的 96% 填 `dd if=/dev/zero of=/dev/shm/fill bs=1M count=N`，
 验完 `rm -f /dev/shm/fill`（注意是 `rm -f` 单文件，不是递归删除）。
 整体回收：`docker compose down -v`。
 
@@ -71,9 +71,10 @@ bash scripts/inspect.sh
 [OK] 容量 /: 13% (warn 85% / crit 95%)
 [OK] 容量 /dev/shm: 0% (warn 85% / crit 95%)
 ...
-[FAIL] crash-loop     docker   restarting, 重启 13 次 ≥3
+[OK] 监听 8080: 已监听 users:(("docker-proxy",pid=19537,fd=8))
+[FAIL] crash-loop     docker   restarting, 重启 28 次 ≥3
 [WARN] 空闲 8081: 被占用 users:(("docker-proxy",pid=11699,fd=8))
-# 汇总 2026-11-25 10:40:30: OK 17 / WARN 1 / FAIL 1 ; 退出码 2
+# 汇总 2026-11-25 10:55:06: OK 14 / WARN 1 / FAIL 1 ; 退出码 2
 ```
 
 ## 7. 症状索引
@@ -108,12 +109,14 @@ bash scripts/inspect.sh
 - `windows/inspect.ps1` 尚未在 Windows 实机跑过（A6 待做）。
 - `inspect.sh` 在真机实测 0.11 秒；曾出现的 22.9 秒无法复现，已对外部命令加 2–3 秒超时兜底。
   测量方法：用 `/usr/bin/time -f '%e'` 分别包住全量与单条命令，各连跑 3 次，单条均 <0.05 秒。
-- 容器运行后 `df` 会多出 `/var/lib/docker/rootfs/overlayfs/<id>` 条目，与宿主同盘同用量，属正常噪音。
+- `disk-check` 已过滤 `/var/lib/docker/**` 的 overlay/rootfs 挂载（挂载点 7→5）；
+  `/dev/shm` 等 tmpfs 仍纳入，小容量卷风险真实。
 - proc 后端未配 counter（或 counter 文件不存在）时只判进程存活，不给 WARN。
 - 2 核机型 load 阈值按 4.0 计，换机型需同步改 docs/02 的 D3。
 
 ## 10. 版本与变更
 
 - v0.1：9 个文件骨架（targets、四脚本、Windows、01/04、CHANGELOG）。
-- v0.2：新增 compose 三靶机、02 巡检计划、03 故障手册、README；修复 proc 计数误报 WARN，外部命令加超时。
+- v0.2：新增 compose 靶机、02 巡检计划、03 故障手册、README；修复 proc 计数误报 WARN，外部命令加超时。
+- v0.3：compose 换 web-ok（8080）、disk-check 过滤 overlay 噪声、targets 补 8080、删除 origin。
 - 详细条目与待验证项见 `CHANGELOG.md`。
