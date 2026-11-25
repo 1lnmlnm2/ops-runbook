@@ -15,7 +15,7 @@
 | [scripts/port-check.sh](scripts/port-check.sh) | 端口监听/占用核对 |
 | [scripts/service-check.sh](scripts/service-check.sh) | 三后端服务状态（systemd / docker / proc） |
 | [scripts/inspect.sh](scripts/inspect.sh) | 巡检入口，汇总 OK/WARN/FAIL 与退出码 |
-| [windows/inspect.ps1](windows/inspect.ps1) | Windows 侧同类巡检（九项） |
+| [windows/inspect.ps1](windows/inspect.ps1) | Windows 侧同类巡检（六类：CPU/内存/磁盘/服务/端口/错误日志，输出行数随目标数变化） |
 | [docker-compose.yml](docker-compose.yml) | 正常 web-ok（8080）+ 端口冲突 / crash-loop 靶机 |
 | [docs/01-quickstart.md](docs/01-quickstart.md) | 六步交付清单与整体回滚 |
 | [docs/02-inspection.md](docs/02-inspection.md) | 日检 6 / 周检 3 / 月检 2 |
@@ -97,7 +97,7 @@ bash scripts/inspect.sh
 | A3 | 按 §5 注入三类故障 | 磁盘 FAIL、端口 WARN、服务 FAIL（重启 ≥3） |
 | A4 | `touch /tmp/marker` → 连跑三次 `inspect.sh` → `find /tmp /var/tmp -newer /tmp/marker` | 输出为空 |
 | A5 | `--warn 1` 造 WARN；不存在容器造 FAIL；坏参数看 64 | 退出码符合 §6 |
-| A6 | Windows 上 `pwsh -File windows\inspect.ps1` | 九项输出，退出码 0/1/2 |
+| A6 | Windows 上 `pwsh -File windows\inspect.ps1` | 六类检查，本机 9 行输出，退出码 0/1/2 |
 | A7-a | `env -i bash --noprofile --norc` 后按 03 恢复三故障 | 步骤可复现，无隐式依赖 |
 | A7-b | 他人只按 README 操作 | 能独立起服务并跑通巡检 |
 | A8 | `grep -oE '\]\([^)]+' README.md` 逐个核对 | 相对链接均存在 |
@@ -106,7 +106,7 @@ bash scripts/inspect.sh
 ## 9. 已知限制
 
 - 仓库未发布到远端，只有 `ops-runbook.bundle`；克隆需先拿到 bundle 文件。
-- `windows/inspect.ps1` 已在 Windows 实机（PowerShell 7.6.4）跑通：rc=0、约 5 秒、九项输出与 Linux 版同构。
+- `windows/inspect.ps1` 已在 Windows 实机（PowerShell 7.6.4）跑通：rc=0、约 5 秒、六类检查共 9 行输出，与 Linux 版同构。
 - `inspect.sh` 在真机实测 0.11 秒；曾出现的 22.9 秒无法复现，已对外部命令加 2–3 秒超时兜底。
   测量方法：用 `/usr/bin/time -f '%e'` 分别包住全量与单条命令，各连跑 3 次，单条均 <0.05 秒。
 - `disk-check` 已过滤 `/var/lib/docker/**` 的 overlay/rootfs 挂载（挂载点 7→5）；
