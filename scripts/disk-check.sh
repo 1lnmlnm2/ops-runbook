@@ -6,7 +6,6 @@ set -euo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 YAML="${TARGETS_YAML:-$SCRIPT_DIR/../checks/targets.yaml}"
 WARN=""; CRIT=""; RC=0
-
 usage() {
   printf '%s\n' \
     "用法: disk-check.sh [--warn N] [--crit N] [--yaml PATH] [--help]" \
@@ -14,7 +13,6 @@ usage() {
     "  --yaml P      配置路径，默认 ../checks/targets.yaml" \
     "退出码: 0 全部 OK / 1 有 WARN / 2 有 FAIL / 64 参数错误"
 }
-
 while [ $# -gt 0 ]; do
   case "$1" in
     --help) usage; exit 0 ;;
@@ -42,6 +40,8 @@ check_df() {
   local mode=$1 label=$2 dfout fs blocks used avail pct mnt cap st
   dfout="$(df -P $mode 2>/dev/null | tail -n +2 || true)"
   while read -r fs blocks used avail pct mnt; do
+    # 跳过 docker overlay/rootfs 挂载：与宿主同盘、随容器重建换名，不是独立分区
+    case "$mnt" in /var/lib/docker/*) continue ;; esac
     cap=${pct%\%}
     case "$cap" in ''|*[!0-9]*) continue ;; esac
     if [ "$cap" -ge "$CRIT" ]; then st=FAIL; RC=2
