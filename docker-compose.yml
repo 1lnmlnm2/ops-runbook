@@ -1,0 +1,27 @@
+# ops-runbook 靶机：三个故障场景，只用于演练；镜像固定 tag，不写 Dockerfile，不挂宿主目录
+services:
+  # 制造：容器内 /data 是 64m tmpfs，启动时写满，df 看到 100%
+  # 恢复：docker compose restart disk-full（重建 tmpfs 再写满，仅演练用）
+  # 清理：docker compose down -v（tmpfs 随容器销毁，不残留卷）
+  disk-full:
+    image: alpine:3.20
+    container_name: ops-runbook-disk-full
+    command: ["sh", "-c", "dd if=/dev/zero of=/data/fill bs=1M count=64 2>/dev/null; df -h /data; sleep infinity"]
+    tmpfs:
+      - /data:size=64m
+  # 制造：nginx 监听容器 80，映射到宿主 8081，把这个端口占住
+  # 恢复：docker compose stop port-conflict（容器停下即释放 8081）
+  # 清理：docker compose down -v
+  port-conflict:
+    image: nginx:1.27-alpine
+    container_name: ops-runbook-port-conflict
+    ports:
+      - "8081:80"
+  # 制造：启动即 exit 1，restart: always 让状态停在 restarting、RestartCount 持续增长
+  # 恢复：docker compose stop crash-loop（先停重启策略，再查它为什么退出）
+  # 清理：docker compose down -v
+  crash-loop:
+    image: alpine:3.20
+    container_name: ops-runbook-crash-loop
+    command: ["sh", "-c", "echo crash-loop; exit 1"]
+    restart: always
