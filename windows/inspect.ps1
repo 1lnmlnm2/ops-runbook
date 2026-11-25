@@ -43,7 +43,7 @@ try {
 try {
     Get-CimInstance -ClassName Win32_LogicalDisk -Filter 'DriveType=3' | ForEach-Object {
         $pct = if ($_.Size -gt 0) { [int][math]::Round((1 - ($_.FreeSpace / $_.Size)) * 100) } else { 0 }
-        $dev = $_.DeviceID
+        $dev = $_.DeviceID -replace ':$', ''
         $expect = "warn ${DiskWarn}% / crit ${DiskCrit}%"
         if ($pct -ge $DiskCrit) { Report 'FAIL' "磁盘 $dev" "${pct}%" $expect }
         elseif ($pct -ge $DiskWarn) { Report 'WARN' "磁盘 $dev" "${pct}%" $expect }
