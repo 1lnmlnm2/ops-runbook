@@ -15,7 +15,7 @@
 | [scripts/port-check.sh](scripts/port-check.sh) | 端口监听/占用核对 |
 | [scripts/service-check.sh](scripts/service-check.sh) | 三后端服务状态（systemd / docker / proc） |
 | [scripts/inspect.sh](scripts/inspect.sh) | 巡检入口，汇总 OK/WARN/FAIL 与退出码 |
-| [windows/inspect.ps1](windows/inspect.ps1) | Windows 侧同类巡检（六项） |
+| [windows/inspect.ps1](windows/inspect.ps1) | Windows 侧同类巡检（九项） |
 | [docker-compose.yml](docker-compose.yml) | 正常 web-ok（8080）+ 端口冲突 / crash-loop 靶机 |
 | [docs/01-quickstart.md](docs/01-quickstart.md) | 六步交付清单与整体回滚 |
 | [docs/02-inspection.md](docs/02-inspection.md) | 日检 6 / 周检 3 / 月检 2 |
