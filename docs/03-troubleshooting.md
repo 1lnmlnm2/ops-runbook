@@ -11,6 +11,7 @@
 ### 现象
 `disk-check.sh` 报 `[FAIL] 容量 ... ≥95%`，退出码 2；`df -h` 对应挂载点 Use% 飘红；
 写入类命令报 `No space left on device`。
+小容量挂载点（`/dev/shm`、`/run`、`/tmp`）最容易漏看：`du -x` 不跨挂载点，根盘 top10 里永远看不到它们。
 
 ### 影响
 日志写不进、容器无法落盘、数据库可能拒绝写入；`/dev/shm` 满还会让共享内存程序崩溃。
@@ -19,9 +20,10 @@
 ```bash
 bash scripts/disk-check.sh --warn 85 --crit 95
 df -P -h
-du -xh --max-depth=1 / | sort -h | tail -n 10
-du -x -h --max-depth=1 /dev/shm          # 演练时 /dev/shm 是重点
-docker system df                          # 镜像/容器/卷各占多少
+du -sh /dev/shm /run /tmp 2>/dev/null          # 先看小容量挂载，du -x 不跨挂载点
+du -x -h --max-depth=1 /dev/shm                # 演练时 /dev/shm 是重点
+du -xh --max-depth=1 / | sort -h | tail -n 10  # 再看根盘
+docker system df                               # 镜像/容器/卷各占多少
 ```
 
 ### 处置
@@ -61,7 +63,10 @@ docker system df                          # 镜像/容器/卷各占多少
 5. 彻底清理演练环境见 §7，日常处置不要用。
 
 ### 验证
-重启计数不再增长（连续观察 1 分钟），`bash scripts/service-check.sh` 全 OK、rc=0。
+1. 间隔 60 秒读两次 `docker inspect -f '{{.RestartCount}}' <容器名>`，数值不变即已稳定。
+2. `docker compose ps` 显示该容器 `Exited`，不再 `Restarting`。
+3. 此处**不要求** `service-check.sh` 返回 rc=0：crash-loop 是期望运行的服务，被停后必然 FAIL。
+4. 要让巡检回到 0 属收尾动作：`docker compose down` 后重建（计数归零），日常单故障处置不要做。
 
 ### 预防
 关键服务配健康检查与告警；`restart: always` 只用于必须自愈的容器，不当作修复手段。
@@ -84,8 +89,11 @@ lsof -i :8081 || echo "需 root 查看: sudo ss -lntp | grep :8081"
 ```
 
 ### 处置
+
+> **注意**：若 §2 已执行 `docker compose stop crash-loop port-conflict`，8081 已释放，直接跳到验证，不要以为漏了一处故障。
+
 1. 先确认占用者：`docker-proxy` 说明是某个容器的端口映射，`ps -fp <pid>` 看命令行。
-2. 容器占用：`docker compose stop port-conflict`（只停这一个；若 §2 已停过，8081 已释放，直接验证）。
+2. 容器占用：`docker compose stop port-conflict`（只停这一个）。
 3. 系统进程占用：`systemctl stop <unit>`，不要对未知进程直接 `kill -9`。
 4. 端口清单变更同步写回 `checks/targets.yaml`，否则下次巡检仍误报。
 
