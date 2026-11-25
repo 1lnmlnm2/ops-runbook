@@ -10,10 +10,9 @@ usage() {
   printf '%s\n' \
     "用法: service-check.sh [--yaml PATH] [--help]" \
     "  --yaml P   指定配置文件，默认 ../checks/targets.yaml" \
-    "判据: 重启次数 ≥3 即 FAIL；proc 后端缺 counter 文件降级为 WARN" \
+    "判据: 重启次数 ≥3 即 FAIL；proc 无 counter 时只判进程存活，不给 WARN" \
     "退出码: 0 全部 OK / 1 有 WARN / 2 有 FAIL / 64 参数错误"
 }
-
 emit() {  # $1 级别 $2 服务 $3 后端 $4 说明
   printf '[%s] %-14s %-8s %s\n' "$1" "$2" "$3" "$4"
   case "$1" in FAIL) RC=2 ;; WARN) [ "$RC" -ge 1 ] || RC=1 ;; esac
@@ -48,13 +47,14 @@ while IFS='|' read -r name type target pidfile counter; do
   case "$type" in
     systemd)
       command -v systemctl >/dev/null || { emit FAIL "$name" systemd "无 systemctl"; continue; }
-      st="$(systemctl is-active "$target" 2>/dev/null || true)"
-      err="$(journalctl -u "$target" -n 20 --no-pager 2>/dev/null | grep -Eci 'error|fail' || true)"
+      st="$(timeout 2 systemctl is-active "$target" 2>/dev/null || true)"
+      err="$(timeout 3 journalctl -u "$target" -n 20 -q | grep -Eci 'error|fail' || true)"
       if [ "$st" = active ]; then emit OK "$name" systemd "$st, 近20行 error/fail $err 条"
       else emit FAIL "$name" systemd "${st:-无输出}, 近20行 error/fail $err 条"; fi ;;
     docker)
       command -v docker >/dev/null 2>&1 || { emit FAIL "$name" docker "docker 不可用"; continue; }
-      st="$(docker inspect -f '{{.State.Status}} {{.RestartCount}}' "$target" 2>/dev/null || true)"
+      st="$(timeout 3 docker inspect -f '{{.State.Status}} {{.RestartCount}}' \
+        "$target" 2>/dev/null || true)"
       [ -n "$st" ] || { emit FAIL "$name" docker "容器不存在"; continue; }
       status="${st%% *}"; rest="${st##* }"; case "$rest" in ''|*[!0-9]*) rest=0 ;; esac
       if [ "$status" = running ] && [ "$rest" -lt "$LIMIT" ]; then
@@ -70,10 +70,10 @@ while IFS='|' read -r name type target pidfile counter; do
       else live=0; fi
       cnt=""
       if [ -n "$counter" ] && [ -r "$counter" ]; then cnt="$(head -1 "$counter" | tr -cd 0-9)"; fi
-      if [ "$live" -eq 0 ]; then emit FAIL "$name" proc "进程不在, 重启 ${cnt:-不可用} 次"
-      elif [ -z "$cnt" ]; then emit WARN "$name" proc "进程在, 计数不可用"
-      elif [ "$cnt" -ge "$LIMIT" ]; then emit FAIL "$name" proc "进程在但重启 $cnt 次 ≥$LIMIT"
-      else emit OK "$name" proc "进程在, 重启 $cnt 次"; fi ;;
+      if [ "$live" -eq 0 ]; then emit FAIL "$name" proc "进程不在"
+      elif [ -n "$cnt" ] && [ "$cnt" -ge "$LIMIT" ]; then emit FAIL "$name" proc "重启 $cnt 次 ≥$LIMIT"
+      elif [ -n "$cnt" ]; then emit OK "$name" proc "进程在, 重启 $cnt 次"
+      else emit OK "$name" proc "进程在, 无计数按存活"; fi ;;
     *) emit FAIL "$name" "$type" "未知 type, 期望 systemd|docker|proc" ;;
   esac
 done <<< "$ENTRIES"
