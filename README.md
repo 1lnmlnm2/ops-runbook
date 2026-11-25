@@ -10,18 +10,18 @@
 
 | 路径 | 作用 |
 | --- | --- |
-| `checks/targets.yaml` | 巡检目标与阈值（服务、端口、磁盘） |
-| `scripts/disk-check.sh` | 容量与 inode 体检，越线列一级目录 top5 |
-| `scripts/port-check.sh` | 端口监听/占用核对 |
-| `scripts/service-check.sh` | 三后端服务状态（systemd / docker / proc） |
-| `scripts/inspect.sh` | 巡检入口，汇总 OK/WARN/FAIL 与退出码 |
-| `windows/inspect.ps1` | Windows 侧同类巡检（六项） |
-| `docker-compose.yml` | 三故障靶机（磁盘满 / 端口冲突 / crash-loop） |
-| `docs/01-quickstart.md` | 六步交付清单与整体回滚 |
-| `docs/02-inspection.md` | 日检 6 / 周检 3 / 月检 2 |
-| `docs/03-troubleshooting.md` | 六类故障六段式处置 |
-| `docs/04-incident-report.md` | 故障记录模板与脱敏示例 |
-| `CHANGELOG.md` | 版本、已修问题、待验证项 |
+| [checks/targets.yaml](checks/targets.yaml) | 巡检目标与阈值（服务、端口、磁盘） |
+| [scripts/disk-check.sh](scripts/disk-check.sh) | 容量与 inode 体检，越线列一级目录 top5 |
+| [scripts/port-check.sh](scripts/port-check.sh) | 端口监听/占用核对 |
+| [scripts/service-check.sh](scripts/service-check.sh) | 三后端服务状态（systemd / docker / proc） |
+| [scripts/inspect.sh](scripts/inspect.sh) | 巡检入口，汇总 OK/WARN/FAIL 与退出码 |
+| [windows/inspect.ps1](windows/inspect.ps1) | Windows 侧同类巡检（六项） |
+| [docker-compose.yml](docker-compose.yml) | 三故障靶机（磁盘满 / 端口冲突 / crash-loop） |
+| [docs/01-quickstart.md](docs/01-quickstart.md) | 六步交付清单与整体回滚 |
+| [docs/02-inspection.md](docs/02-inspection.md) | 日检 6 / 周检 3 / 月检 2 |
+| [docs/03-troubleshooting.md](docs/03-troubleshooting.md) | 六类故障六段式处置 |
+| [docs/04-incident-report.md](docs/04-incident-report.md) | 故障记录模板与脱敏示例 |
+| [CHANGELOG.md](CHANGELOG.md) | 版本、已修问题、待验证项 |
 
 ## 3. 环境要求
 
