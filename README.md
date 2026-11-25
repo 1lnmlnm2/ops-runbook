@@ -107,6 +107,7 @@ bash scripts/inspect.sh
 - 仓库未发布到远端，只有 `ops-runbook.bundle`；克隆需先拿到 bundle 文件。
 - `windows/inspect.ps1` 尚未在 Windows 实机跑过（A6 待做）。
 - `inspect.sh` 在真机实测 0.11 秒；曾出现的 22.9 秒无法复现，已对外部命令加 2–3 秒超时兜底。
+  测量方法：用 `/usr/bin/time -f '%e'` 分别包住全量与单条命令，各连跑 3 次，单条均 <0.05 秒。
 - 容器运行后 `df` 会多出 `/var/lib/docker/rootfs/overlayfs/<id>` 条目，与宿主同盘同用量，属正常噪音。
 - proc 后端未配 counter（或 counter 文件不存在）时只判进程存活，不给 WARN。
 - 2 核机型 load 阈值按 4.0 计，换机型需同步改 docs/02 的 D3。
