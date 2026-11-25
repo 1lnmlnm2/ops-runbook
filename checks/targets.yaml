@@ -17,7 +17,7 @@ crit: 95
 #   type    systemd | docker | proc，决定用哪种方式取状态
 #   target  systemd=单元名；docker=容器名；proc=进程名
 #   pidfile 可选，仅 proc：给了就核对 /proc/<pid>，同名僵死进程也能识别
-#   counter 可选，仅 proc：单行整数的重启计数文件，缺失按"计数不可用"降级
+#   counter 可选，仅 proc：单行整数的重启计数文件，缺失或未配置只判进程存活
 services:
   # 系统服务：Ubuntu 上 OpenSSH 的单元名是 ssh.service
   - name: ssh
@@ -42,6 +42,10 @@ ports:
   - port: 22
     want: listen
     service: ssh
+  # 期望监听：web-ok 正常提供 HTTP 服务，端口不通说明容器没起或映射丢了
+  - port: 8080
+    want: listen
+    service: web-ok
   # 期望空闲：靶机 port-conflict 会占住 8081，被占即 WARN
   - port: 8081
     want: free

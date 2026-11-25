@@ -1,14 +1,13 @@
-# ops-runbook 靶机：三个故障场景，只用于演练；镜像固定 tag，不写 Dockerfile，不挂宿主目录
+# ops-runbook 靶机：一正常 + 两故障，只用于演练；镜像固定 tag，不写 Dockerfile，不挂宿主目录
 services:
-  # 制造：容器内 /data 是 64m tmpfs，启动时写满，df 看到 100%
-  # 恢复：docker compose restart disk-full（重建 tmpfs 再写满，仅演练用）
-  # 清理：docker compose down -v（tmpfs 随容器销毁，不残留卷）
-  disk-full:
-    image: alpine:3.20
-    container_name: ops-runbook-disk-full
-    command: ["sh", "-c", "dd if=/dev/zero of=/data/fill bs=1M count=64 2>/dev/null; df -h /data; sleep infinity"]
-    tmpfs:
-      - /data:size=64m
+  # 正常态：nginx 监听容器 80，映射宿主 8080，给 port-check 提供「期望监听」正例
+  # 恢复：docker compose restart web-ok
+  # 清理：docker compose down -v
+  web-ok:
+    image: nginx:1.27-alpine
+    container_name: ops-runbook-web-ok
+    ports:
+      - "8080:80"
   # 制造：nginx 监听容器 80，映射到宿主 8081，把这个端口占住
   # 恢复：docker compose stop port-conflict（容器停下即释放 8081）
   # 清理：docker compose down -v
