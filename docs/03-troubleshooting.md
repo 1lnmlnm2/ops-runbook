@@ -2,7 +2,7 @@
 
 总则：
 - 诊断命令全部只读；带写入的动作（重启、删除、改配置）逐条标注，执行前先确认对象。
-- 脚本参数速查：`inspect.sh --only disk|port|service|all`；`disk-check.sh --warn N --crit N --mnt PATH`；
+- 脚本参数速查：`inspect.sh --only disk|port|service|all`；`disk-check.sh --warn N --crit N --yaml PATH`；
   `service-check.sh --yaml PATH`；`port-check.sh --yaml PATH`；任意脚本 `--help` 看用法。
 - 本手册禁止递归删除整目录；删文件一律 `rm -f <完整路径>`，删前先 `ls -l` 确认。
 

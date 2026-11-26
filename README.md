@@ -58,7 +58,7 @@ bash scripts/inspect.sh
 
 | 脚本 | 常用参数 | 说明 |
 | --- | --- | --- |
-| `disk-check.sh` | `--warn N --crit N --mnt PATH` | 默认阈值取 targets.yaml 的 85/95 |
+| `disk-check.sh` | `--warn N --crit N --yaml PATH` | 默认阈值取 targets.yaml 的 85/95 |
 | `port-check.sh` | `--yaml PATH` | 按 targets.yaml 的 ports 逐条核对 |
 | `service-check.sh` | `--yaml PATH` | systemd / docker / proc 三后端 |
 | `inspect.sh` | `--only disk\|port\|service\|all` | 只跑指定子项，默认 all |
@@ -105,7 +105,7 @@ bash scripts/inspect.sh
 
 ## 9. 已知限制
 
-- 仓库未发布到远端，只有 `ops-runbook.bundle`；克隆需先拿到 bundle 文件。
+- 已发布至 GitHub（1lnmlnm2/ops-runbook），可直接 `git clone`；`ops-runbook.bundle` 仅作离线备份。
 - `windows/inspect.ps1` 已在 Windows 实机（PowerShell 7.6.4）跑通：rc=0、约 5 秒、六类检查共 9 行输出，与 Linux 版同构。
 - `inspect.sh` 在真机实测 0.11 秒；曾出现的 22.9 秒无法复现，已对外部命令加 2–3 秒超时兜底。
   测量方法：用 `/usr/bin/time -f '%e'` 分别包住全量与单条命令，各连跑 3 次，单条均 <0.05 秒。
